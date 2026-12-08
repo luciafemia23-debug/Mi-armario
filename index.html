@@ -74,6 +74,13 @@ body,.app{background:#F4F0E9}.hero{background:#F4F0E9;border-radius:0}.hero::bef
 /* Composición editorial progresiva: prendas reales sobre beige */
 .collage.outfit-editorial{display:block;position:relative;aspect-ratio:4/5;min-height:0;width:100%;overflow:hidden;border-radius:18px;background:radial-gradient(ellipse at 28% 18%,#f8f0e5 0%,#e9d9c6 70%,#dfcbb6 100%);box-shadow:inset 0 0 45px #9d7d5415}.collage.outfit-editorial::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(115deg,transparent 0,transparent 26px,#fff4 27px,transparent 29px);opacity:.16}.outfit-editorial .outfit-piece,.outfit-editorial .editorial-piece{position:absolute;display:flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0;margin:0;min-height:0;width:var(--pw);height:var(--ph);left:var(--px);top:var(--py);transform:rotate(var(--pr));border-radius:0;overflow:visible}.outfit-editorial .outfit-piece img,.outfit-editorial .editorial-piece img{width:100%;height:100%;object-fit:contain;background:transparent;border-radius:0;filter:drop-shadow(2px 7px 5px #5d443d30)}.outfit-editorial .outfit-piece:focus-visible{outline:2px solid #76513b;border-radius:8px}.outfit-editorial.mini{aspect-ratio:4/5}.outfit-editorial.mini .editorial-piece img{height:100%}.look-detail-grid.outfit-editorial{display:block;aspect-ratio:4/5;max-width:430px;margin:14px auto}.look-detail-grid.outfit-editorial figure{margin:0}.look-detail-grid.outfit-editorial figcaption{display:none}.outfit-editorial .editorial-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#786759;font-size:14px;padding:30px}.outfit-editorial .outfit-piece{cursor:pointer}.outfit-editorial .outfit-piece:hover{filter:brightness(.97)}
 
+/* Un único montaje visual: nunca fichas o paneles individuales dentro del lienzo. */
+.collage.outfit-editorial,.look-detail-grid.outfit-editorial{isolation:isolate;background:#EDE1D2;box-shadow:inset 0 0 38px #AE93731C}
+.collage.outfit-editorial::before{opacity:0}
+.outfit-editorial .outfit-piece,.outfit-editorial .editorial-piece{background:none!important;box-shadow:none!important;border:none!important;outline-offset:3px}
+.outfit-editorial .outfit-piece img,.outfit-editorial .editorial-piece img{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;mix-blend-mode:multiply;filter:drop-shadow(3px 6px 5px #59483923)}
+.outfit-editorial .outfit-piece img[src^="data:image/png"],.outfit-editorial .editorial-piece img[src^="data:image/png"]{mix-blend-mode:normal}
+#currentCollage{aspect-ratio:4/5}
 /* Editor de composición táctil */
 #currentCollage{max-width:510px;margin:12px auto}
 #currentCollage .outfit-piece{touch-action:none;user-select:none;-webkit-user-select:none}
@@ -251,9 +258,78 @@ $('detailCancelDelete').onclick=()=>$('detailConfirm').style.display='none';$('d
 document.addEventListener('keydown',e=>{if(!detailEl.classList.contains('open'))return;if(e.key==='Escape')closeDetail();if(e.key==='ArrowRight'&&!$('detailEditForm').classList.contains('open'))advanceDetail(1);if(e.key==='ArrowLeft'&&!$('detailEditForm').classList.contains('open'))advanceDetail(-1)});
 function chosenItems(){return selected.map(find).filter(Boolean)}
 function outfitType(c){const t=(c.category+' '+c.name).toLowerCase();if(/bolso|cartera|mochila|bandolera/.test(t))return 'bag';if(/zapatilla|zapato|bota|sandalia|calzado|tac[oó]n/.test(t))return 'shoes';if(/pulsera|collar|pendiente|anillo|reloj|joya|gafas|cintur[oó]n|accesorio/.test(t))return 'accessory';if(/pantal[oó]n|vaquero|jean|falda|short|ch[aá]ndal/.test(t))return 'bottom';if(/vestido|mono/.test(t))return 'dress';if(/chaqueta|abrigo|blazer|cazadora/.test(t))return 'outer';return 'top'}
-function editorialPositions(items){const slots={bottom:[[44,14,49,69,-7]],top:[[5,8,45,44,-8]],dress:[[22,6,58,75,-4]],outer:[[2,6,45,58,-8]],shoes:[[6,65,47,29,-12]],bag:[[66,48,29,30,8]],accessory:[[72,7,23,23,10],[70,29,22,20,-8]]};const used={};return items.map((c,i)=>{const type=outfitType(c),n=used[type]||0;used[type]=n+1;let p=(slots[type]||slots.accessory)[n];if(!p){const k=i%8;p=[7+(k%3)*27,12+Math.floor(k/3)*26,30,29,(k%2?8:-7)]}if(items.length===1)p=[19,10,62,78,-5];else if(items.length===2){p=i===0?[9,12,52,75,-7]:[51,12,44,67,7]}return p})}
-const outfitCutoutCache=new Map();function removePlainBackground(src){if(outfitCutoutCache.has(src))return outfitCutoutCache.get(src);const job=new Promise(resolve=>{const im=new Image();im.onload=()=>{try{const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h||w*h>2500000){resolve(src);return}const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);const frame=cx.getImageData(0,0,w,h),d=frame.data,visited=new Uint8Array(w*h),queue=new Int32Array(w*h);let head=0,tail=0;const candidate=p=>{const i=p*4,r=d[i],g=d[i+1],b=d[i+2];return r>231&&g>231&&b>231&&Math.max(r,g,b)-Math.min(r,g,b)<23};function add(p){if(!visited[p]&&candidate(p)){visited[p]=1;queue[tail++]=p}}for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}while(head<tail){const p=queue[head++],x=p%w,y=(p/w)|0;if(x>0)add(p-1);if(x<w-1)add(p+1);if(y>0)add(p-w);if(y<h-1)add(p+w)}if(tail<w*h*.08){resolve(src);return}for(let p=0;p<w*h;p++){if(visited[p])d[p*4+3]=0}cx.putImageData(frame,0,0);resolve(cv.toDataURL('image/png'))}catch(e){resolve(src)}};im.onerror=()=>resolve(src);im.src=src});outfitCutoutCache.set(src,job);if(outfitCutoutCache.size>45)outfitCutoutCache.delete(outfitCutoutCache.keys().next().value);return job}
-function prepareEditorialImages(root){root.querySelectorAll('.editorial-piece img,.outfit-editorial .outfit-piece img').forEach(img=>{if(img.dataset.cutout==='1')return;img.dataset.cutout='1';const original=img.getAttribute('src');if(!original||!original.startsWith('data:'))return;removePlainBackground(original).then(clean=>{if(img.isConnected&&img.getAttribute('src')===original)img.src=clean})})}
+function editorialPositions(items){
+/* Composición progresiva en un solo lienzo: independientemente del orden de selección. */
+const n=items.length;
+const types=items.map(outfitType);
+const hasDress=types.includes('dress');
+const slots={
+ top:[6,8,47,45,-8],
+ bottom:[45,20,47,65,6],
+ dress:[22,8,57,76,-4],
+ outer:[1,15,45,57,-11],
+ shoes:[4,70,43,24,-12],
+ bag:[68,55,27,27,10],
+ accessory:[71,9,23,22,10]
+};
+const repeated={};
+return items.map((item,i)=>{
+ const type=types[i],num=repeated[type]||0;repeated[type]=num+1;
+ let p=(slots[type]||slots.accessory).slice();
+ if(hasDress&&type==='outer')p=[2,20,45,55,-9];
+ if(hasDress&&type==='shoes')p=[7,73,43,23,-12];
+ if(!hasDress&&type==='bottom'&&!types.includes('top')&&!types.includes('outer'))p=[23,8,55,77,-5];
+ if(n===1)p=[18,9,64,78,-3];
+ else if(n===2){if(types.includes('top')&&types.includes('bottom')){p=type==='top'?[7,12,44,55,-7]:[47,19,45,69,7]}
+ else if(types.includes('dress')){p=type==='dress'?[11,7,62,81,-4]:[65,48,31,34,8]}
+ else p=i===0?[10,12,51,68,-7]:[53,21,41,59,8]}
+ if(num){const col=num%3,row=Math.floor(num/3);p=[Math.min(75,10+col*23),Math.min(70,13+row*23+num*9),num===1?35:28,num===1?39:28,num%2?10:-7]}
+ return p
+})}
+const outfitCutoutCache=new Map();
+/* Recorte local no destructivo para fondos uniformes. La prenda original se conserva. */
+function removePlainBackground(src){
+ if(outfitCutoutCache.has(src))return outfitCutoutCache.get(src);
+ const job=new Promise(resolve=>{
+  const im=new Image();
+  im.onload=()=>{
+   try{
+    const ow=im.naturalWidth,oh=im.naturalHeight;
+    if(!ow||!oh){resolve(src);return}
+    const scale=Math.min(1,1100/Math.max(ow,oh)),w=Math.round(ow*scale),h=Math.round(oh*scale);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,w,h);
+    const image=ctx.getImageData(0,0,w,h),d=image.data,count=w*h;
+    // Calcular el color del fondo desde los bordes, ignorando esquinas con objeto.
+    const corners=[0,w-1,(h-1)*w,(h-1)*w+w-1];
+    const colors=corners.map(p=>[d[p*4],d[p*4+1],d[p*4+2]]);
+    const dist=(a,b)=>Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2);
+    let sample=colors[0],best=Infinity;
+    for(const c of colors){const score=colors.map(v=>dist(c,v)).sort((a,b)=>a-b).slice(0,3).reduce((a,b)=>a+b,0);if(score<best){sample=c;best=score}}
+    const similar=colors.filter(c=>dist(c,sample)<32);
+    if(similar.length<2){resolve(src);return}
+    const bg=[0,1,2].map(k=>similar.reduce((a,v)=>a+v[k],0)/similar.length);
+    let candidates=0;const visited=new Uint8Array(count),queue=new Int32Array(count);let head=0,tail=0;
+    function near(p){const i=p*4;const x=d[i]-bg[0],y=d[i+1]-bg[1],z=d[i+2]-bg[2];return Math.sqrt(x*x+y*y+z*z)<39}
+    function add(p){if(!visited[p]&&near(p)){visited[p]=1;queue[tail++]=p}}
+    for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}
+    for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}
+    while(head<tail){const p=queue[head++],x=p%w,y=(p/w)|0;if(x>0)add(p-1);if(x<w-1)add(p+1);if(y>0)add(p-w);if(y<h-1)add(p+w)}
+    if(tail/count<.07||tail/count>.90){resolve(src);return}
+    // Pequeña transición alfa para reducir halos, sin borrar los colores interiores.
+    const alpha=new Uint8Array(count);
+    for(let p=0;p<count;p++)alpha[p]=visited[p]?0:d[p*4+3];
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x;if(visited[p])continue;const i=p*4;const dd=Math.hypot(d[i]-bg[0],d[i+1]-bg[1],d[i+2]-bg[2]);if(dd>=67)continue;if(visited[p-1]||visited[p+1]||visited[p-w]||visited[p+w])alpha[p]=Math.round(alpha[p]*Math.max(0,Math.min(1,(dd-31)/36)))}
+    for(let p=0;p<count;p++)d[p*4+3]=alpha[p];
+    ctx.putImageData(image,0,0);resolve(cv.toDataURL('image/png'))
+   }catch(e){resolve(src)}
+  };
+  im.onerror=()=>resolve(src);im.src=src
+ });
+ outfitCutoutCache.set(src,job);if(outfitCutoutCache.size>45)outfitCutoutCache.delete(outfitCutoutCache.keys().next().value);
+ return job
+}
+function prepareEditorialImages(root){root.querySelectorAll('.editorial-piece img,.outfit-editorial .outfit-piece img').forEach(img=>{if(img.dataset.cutout==='1')return;img.dataset.cutout='1';const original=img.getAttribute('src');if(!original||!(original.startsWith('data:')||original.startsWith('blob:')))return;removePlainBackground(original).then(clean=>{if(img.isConnected&&img.getAttribute('src')===original)img.src=clean})})}
 let editorialOverrides={},focusedEditorialId=null,editorDragged=false;
 const editorialClamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function validEditorialLayout(p){if(!Array.isArray(p)||p.length!==5||!p.every(Number.isFinite))return null;const w=editorialClamp(p[2],13,85),h=editorialClamp(p[3],12,90);return [editorialClamp(p[0],0,100-w),editorialClamp(p[1],0,100-h),w,h,editorialClamp(p[4],-30,30)]}
